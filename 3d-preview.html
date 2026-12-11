@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A2O SOUL</title>
+  <link rel="icon" type="image/png" href="a2ofav.png" />
+  <link rel="stylesheet" href="3d-preview.css?v=spacecraft-hover-label-20261211" />
+</head>
+<body>
+
+  <div id="viewport">
+    <canvas id="ditherCanvas"></canvas>
+  </div>
+
+  <a id="spacecraftLink" class="spacecraft-link" href="#" aria-label="우주선 링크 대상 대기 중" title="링크 주소 대기 중">
+    <svg viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">
+      <defs>
+        <pattern id="ufo-bitmap-dither" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect x="0" y="0" width="1" height="1" fill="#000" />
+          <rect x="2" y="1" width="1" height="1" fill="#000" />
+          <rect x="1" y="3" width="1" height="1" fill="#000" />
+        </pattern>
+      </defs>
+      <!-- Rounded cockpit dome -->
+      <path d="M22 25 C23 16 27 11 32 11 C37 11 41 16 42 25 Z" fill="#fff" />
+      <path d="M22 25 C23 16 27 11 32 11 C37 11 41 16 42 25 Z" fill="url(#ufo-bitmap-dither)" />
+      <path d="M27 19 C28 15 30 13 32 13 C34 13 36 15 37 19 C34 18 30 18 27 19 Z" fill="#000" />
+      <path d="M24 24 C25 20 27 19 29 18" fill="none" stroke="#fff" stroke-width="1" />
+
+      <!-- Swept saucer hull with a shaded bitmap underside -->
+      <path d="M4 29 C9 24 21 21 32 21 C43 21 55 24 60 29 C56 35 45 38 32 38 C19 38 8 35 4 29 Z" fill="#fff" />
+      <path d="M5 30 C14 27 22 26 32 26 C42 26 50 27 59 30 C55 35 44 37 32 37 C20 37 9 35 5 30 Z" fill="url(#ufo-bitmap-dither)" />
+      <path d="M5 29 C14 26 22 25 32 25 C42 25 50 26 59 29" fill="none" stroke="#000" stroke-width="1" />
+      <path d="M8 31 C17 34 47 34 56 31" fill="none" stroke="#000" stroke-width="1" />
+
+      <!-- Portholes and rim lights -->
+      <rect x="14" y="28" width="3" height="2" fill="#000" />
+      <rect x="19" y="27" width="3" height="2" fill="#000" />
+      <rect x="27" y="27" width="3" height="2" fill="#000" />
+      <rect x="34" y="27" width="3" height="2" fill="#000" />
+      <rect x="42" y="27" width="3" height="2" fill="#000" />
+      <rect x="47" y="28" width="3" height="2" fill="#000" />
+      <rect x="10" y="30" width="2" height="1" fill="#fff" />
+      <rect x="52" y="30" width="2" height="1" fill="#fff" />
+
+      <!-- Soft, dithered tractor beam -->
+      <path class="spacecraft-engine" d="M23 37 L27 45 H37 L41 37 Z" fill="#fff" />
+      <path class="spacecraft-engine" d="M23 37 L27 45 H37 L41 37 Z" fill="url(#ufo-bitmap-dither)" />
+      <path d="M31 39 V43 M27 39 V41 M37 39 V41" stroke="#000" stroke-width="1" />
+    </svg>
+    <span class="spacecraft-tooltip" aria-hidden="true">Click me</span>
+  </a>
+  <div id="spacecraftMenu" class="spacecraft-menu" aria-hidden="true">
+    <div class="spacecraft-menu-title">SELECT DESTINATION</div>
+    <button type="button" class="spacecraft-choice" data-link-index="0"><span>LINK 01</span><small>PENDING</small></button>
+    <button type="button" class="spacecraft-choice" data-link-index="1"><span>LINK 02</span><small>PENDING</small></button>
+    <button type="button" class="spacecraft-choice" data-link-index="2"><span>LINK 03</span><small>PENDING</small></button>
+    <button type="button" class="spacecraft-choice" data-link-index="3"><span>LINK 04</span><small>PENDING</small></button>
+  </div>
+
+  <!-- 중앙 행성 마우스 오버 시 표시되는 1-bit 비트맵 팝업 창 -->
+  <aside id="planetPopup" class="planet-popup" role="dialog" aria-label="PLANET-01 BITMAP SCAN POPUP">
+    <div id="popupHeader" class="popup-header">
+      <div class="popup-title-wrap">
+        <span>■</span>
+        <span>PLANET-01 // CORE VISUAL</span>
+      </div>
+    </div>
+    <div class="popup-screen">
+      <canvas id="popupBitmapCanvas"></canvas>
+      <div id="popupImagePlaceholder" class="popup-image-placeholder" hidden></div>
+      <img id="popupPlanetImage" class="popup-planet-image" alt="SOULITE 행성 이미지" hidden />
+      <div class="popup-overlay-tag" id="popupTelemetryTag">1-BIT BAYER // DEEP CORE</div>
+    </div>
+    <div class="popup-body">
+      <p class="popup-story" id="popupStory" hidden></p>
+      <div class="popup-meta-grid" id="popupMetaGrid">
+        <div><span class="popup-meta-key">SECTOR:</span> <span>07-ALPHA</span></div>
+        <div><span class="popup-meta-key">ROTATION:</span> <span id="popupRotVal">000.0°</span></div>
+        <div><span class="popup-meta-key">TILT.X:</span> <span id="popupTiltVal">+0.30 RAD</span></div>
+        <div><span class="popup-meta-key">STATUS:</span> <span id="popupStatusVal">LOCKED</span></div>
+      </div>
+      <div class="popup-footer">
+        <span class="popup-hint" id="popupHint">행성 데이터 수신 중</span>
+        <button type="button" id="btnOpenStandalone" class="popup-link-btn">CLICK TO EXPLORE</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside id="planetInfoPanel" class="planet-info-panel" aria-hidden="true">
+    <div class="panel-heading">
+      <h2 id="panelTitle">SOULITE</h2>
+    </div>
+    <div id="panelImageSlot" class="panel-image-slot" aria-label="행성 이미지 자리">
+      <img id="panelPlanetImage" class="panel-planet-image" alt="행성 이미지" hidden />
+      <div id="panelImagePlaceholder" class="panel-image-placeholder">IMAGE DATA // PENDING</div>
+      <span id="panelImageCounter" class="panel-image-counter" hidden></span>
+    </div>
+    <p class="panel-description" id="panelDescription"></p>
+    <div class="people-heading"><span>PERSONNEL</span><span id="peopleCount">07 SUBJECTS</span></div>
+    <div class="people-grid" id="peopleGrid"></div>
+  </aside>
+
+  <aside id="profileDetailPanel" class="profile-detail-panel" aria-hidden="true">
+    <div class="profile-heading" id="profileTitle">PERSON 01</div>
+    <div class="profile-content">
+  <button type="button" id="profileImageSlot" class="profile-image-slot" aria-label="프로필 이미지 3장 펼쳐 보기"><img id="profilePortrait" alt="" hidden /></button>
+      <div class="profile-fields">
+        <div class="profile-field"><span>이름</span><span id="profileName">—</span></div>
+        <div class="profile-field"><span>생년월일</span><span id="profileBirthDate">—</span></div>
+        <div class="profile-field"><span>국적</span><span id="profileNationality">—</span></div>
+      </div>
+    </div>
+    <button type="button" id="btnOpenProfileLink" class="profile-link-button">LINK ↗</button>
+  </aside>
+
+  <aside id="profileLinkWindow" class="profile-link-window" aria-hidden="true">
+    <div class="link-window-header">MEMBER CHANNEL // LINK ARCHIVE</div>
+    <div class="link-access-code" id="profileLinkStatus">ACCESS AVAILABLE</div>
+    <div class="link-access-message" id="profileLinkMessage">아래 링크를 선택하면 새 탭에서 열립니다.</div>
+    <div class="profile-link-slot" id="profileLinkSlot">LINK ADDRESS // PENDING</div>
+  </aside>
+
+  <div id="imageViewer" class="image-scatter" aria-label="선택한 프로필 이미지" aria-hidden="true"></div>
+
+  <div class="bottom-brand">A2O SOUL</div>
+
+<button type="button" id="btnAbout" class="about-button">ABOUT</button>
+<aside id="aboutPopup" class="about-popup" role="dialog" aria-label="ABOUT">
+  <div class="about-header">
+    <span>■ ABOUT // A2O SOUL</span>
+    <button type="button" id="btnAboutClose" class="about-close" aria-label="닫기">×</button>
+  </div>
+  <div class="about-body">
+    <p>An interactive journey from SOULITE to Earth in search of ‘Soul’, drawn in 1-bit pixels.</p>
+    <h3>HOW TO EXPLORE</h3>
+    <p>DRAG : ROTATE<br>CLICK PLANET : STORY &amp; MEMBERS<br>CLICK SMALL PLANET : TRAVEL<br>CLICK UFO : VIDEOS</p>
+    <h3>CREATED BY</h3>
+    <p>E-Mail</p>
+  </div>
+</aside>
+
+  <!-- 레트로 SF 비트맵 HUD 프레임 -->
+  <div class="hud-frame">
+    <div class="brand-logo-slot" aria-label="A2O 로고 이미지 자리">
+      <img id="brandLogo" alt="A2O logo" hidden />
+    </div>
+  </div>
+
+  <!-- 최소화된 인터랙션 컨트롤 -->
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">SPIN</span>
+      <input type="range" id="speedSlider" min="0" max="2.5" step="0.1" value="0.6" title="자전 속도" />
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">ZOOM</span>
+      <input type="range" id="zoomSlider" min="0.7" max="1.65" step="0.05" value="1.0" title="확대/축소" />
+    </div>
+    <button class="btn-pixel" id="btnSwitchPlanet" title="뒤쪽 행성 선택">EARTH</button>
+    <button class="btn-pixel" id="btnPause">PAUSE</button>
+    <button class="btn-pixel" id="btnReset">RESET</button>
+  </div>
+
+  <script src="3d-preview.js?v=spacecraft-hover-label-20261211" defer></script>
+</body>
+</html>
